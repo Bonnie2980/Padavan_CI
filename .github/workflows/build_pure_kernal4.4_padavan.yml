@@ -43,7 +43,7 @@ env:
   FIRMWARE_PATH: /opt/firmwares
 jobs:
   build:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     if: github.event.repository.owner.id == github.event.sender.id
 
     steps:
@@ -107,10 +107,13 @@ jobs:
         DEBIAN_FRONTEND: noninteractive
       run: |
         sudo apt-get update
-        sudo apt install unzip libtool-bin curl cmake gperf gawk flex bison nano xxd \
+
+        sudo apt install -y unzip libtool-bin curl cmake gperf gawk flex bison nano xxd \
         fakeroot kmod cpio git python3-docutils gettext automake autopoint \
         texinfo build-essential help2man pkg-config zlib1g-dev libgmp3-dev \
-        libmpc-dev libmpfr-dev libncurses5-dev libltdl-dev wget libc-dev-bin
+        libmpc-dev libmpfr-dev libncurses5-dev libltdl-dev wget libc-dev-bin \
+        libssl-dev libelf-dev
+
         sudo timedatectl set-timezone "$TIME_ZONE"
     - name: Clone source code
       run: |
@@ -214,9 +217,10 @@ jobs:
       with:
         name: ${{ env.model }}_Padavan44_${{ env.FILE_DATE }}
         path: ${{ env.FIRMWARE }}
-    - name: Remove obsolete firmwares on artifacts
-      uses: Bonnie2980/gha-remove-artifacts@main
+    - name: Delete workflow runs
+      uses: Mattraks/delete-workflow-runs@v2
       if: env.STATUS == 'success'
       with:
-        age: '1 day'
-        skip-recent: 5
+        token: ${{ secrets.GITHUB_TOKEN }}
+        retain_days: 1
+        keep_minimum_runs: 3
